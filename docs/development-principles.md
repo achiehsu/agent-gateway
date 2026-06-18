@@ -24,3 +24,7 @@ Prefer solving integration requirements in Agent Gateway. Modify OpenClaw only w
 ## Maintenance Expectation
 
 Agent Gateway should absorb product-specific integration pressure. OpenClaw should stay close to a runtime boundary so upstream snapshots can still be imported with minimal conflict.
+
+## Planning Reference
+
+See [architecture-plan.md](architecture-plan.md) for the phased implementation plan, responsibility boundaries, session model, and initial protocol shape.

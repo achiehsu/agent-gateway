@@ -38,3 +38,9 @@ Health check:
 ```txt
 GET /api/health
 ```
+
+## Docs
+
+- [Architecture plan](docs/architecture-plan.md)
+- [Development principles](docs/development-principles.md)
+- [Communication architecture HTML](docs/agent-system-communication.html)
