@@ -1,0 +1,351 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent System 通訊架構建議</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f8fa;
+      --panel: #ffffff;
+      --text: #17202a;
+      --muted: #5d6875;
+      --line: #d9dee5;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f1;
+      --code: #18212f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans TC", Arial, sans-serif;
+      line-height: 1.65;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    main {
+      width: min(1080px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 48px 0 64px;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    h1, h2, h3 {
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin-top: 36px;
+      font-size: 23px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+    }
+
+    h3 {
+      margin-top: 24px;
+      font-size: 18px;
+    }
+
+    p {
+      margin: 12px 0 0;
+      color: var(--muted);
+    }
+
+    .summary {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--accent);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin: 24px 0;
+    }
+
+    .summary strong {
+      color: var(--text);
+    }
+
+    .diagram {
+      display: grid;
+      gap: 10px;
+      margin: 24px 0;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .node {
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfd;
+      font-weight: 650;
+      text-align: center;
+    }
+
+    .edge {
+      text-align: center;
+      color: var(--accent);
+      font-weight: 650;
+      white-space: pre-line;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .card h3 {
+      margin-top: 0;
+    }
+
+    ul, ol {
+      margin: 12px 0 0 22px;
+      padding: 0;
+    }
+
+    li {
+      margin: 6px 0;
+    }
+
+    code {
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: #edf1f5;
+      color: var(--code);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.94em;
+    }
+
+    .decision-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      display: table;
+    }
+
+    .decision-table th,
+    .decision-table td {
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .decision-table th {
+      background: var(--accent-soft);
+      color: #0f3f3a;
+      font-weight: 700;
+    }
+
+    .decision-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .note {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: #16443f;
+    }
+
+    @media (max-width: 760px) {
+      main {
+        width: min(100% - 28px, 1080px);
+        padding-top: 32px;
+      }
+
+      h1 { font-size: 28px; }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .decision-table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Agent System 通訊架構建議</h1>
+      <p>本文件整理 Agent Gateway 與自研 OpenClaw / Agent Runtime 的通訊分層建議，作為後續實作與維護依據。</p>
+    </header>
+
+    <section class="summary">
+      <strong>建議結論：</strong>
+      Browser Client 對 Backend / API Gateway 使用 <code>SSE + HTTP</code>，Backend / API Gateway 對 Agent Gateway 使用 <code>WebSocket</code>，Agent Gateway 對自研 OpenClaw / Agent Runtime 也使用 <code>WebSocket</code>。
+    </section>
+
+    <section aria-labelledby="architecture">
+      <h2 id="architecture">目標架構</h2>
+      <div class="diagram" role="img" aria-label="Browser Client 到 Backend API Gateway，再到 Agent Gateway，最後到自研 OpenClaw Agent Runtime 的通訊架構">
+        <div class="node">Browser Client</div>
+        <div class="edge">SSE + HTTP</div>
+        <div class="node">Backend / API Gateway</div>
+        <div class="edge">WebSocket</div>
+        <div class="node">Agent Gateway</div>
+        <div class="edge">WebSocket</div>
+        <div class="node">自研 OpenClaw / Agent Runtime</div>
+      </div>
+    </section>
+
+    <section aria-labelledby="why">
+      <h2 id="why">設計理由</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Browser Client 使用 SSE + HTTP</h3>
+          <p>瀏覽器端以 HTTP 發送使用者指令，以 SSE 接收 agent 的串流回應。這個模式容易被瀏覽器、反向代理、API Gateway、CDN 與一般企業網路支援。</p>
+          <ul>
+            <li>HTTP request 適合送出 user message、檔案、表單與控制命令。</li>
+            <li>SSE 適合 token streaming、狀態事件與進度更新。</li>
+            <li>前端重連、逾時、取消請求的處理成本較低。</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>內部服務使用 WebSocket</h3>
+          <p>Backend、Agent Gateway 與 Agent Runtime 之間是受控內部網路，可以使用 WebSocket 維持長連線，承載雙向事件、工具呼叫、狀態同步與取消訊號。</p>
+          <ul>
+            <li>雙向通訊比 SSE 更自然，適合 runtime 主動回報與 gateway 下達控制訊號。</li>
+            <li>長任務不需要反覆建立 HTTP request。</li>
+            <li>方便統一處理 session lifecycle、心跳、背壓與中斷。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="responsibility">
+      <h2 id="responsibility">各層責任</h2>
+      <table class="decision-table">
+        <thead>
+          <tr>
+            <th>層級</th>
+            <th>主要責任</th>
+            <th>不建議承擔</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Browser Client</td>
+            <td>顯示對話、送出訊息、接收 SSE 事件、處理 UI 取消與重連。</td>
+            <td>不直接連 Agent Runtime，不持有內部 runtime token 或跨使用者 session 權限。</td>
+          </tr>
+          <tr>
+            <td>Backend / API Gateway</td>
+            <td>登入驗證、租戶與使用者授權、HTTP API、SSE 封裝、請求轉發、審計與 rate limit。</td>
+            <td>不直接實作 agent runtime 細節，避免業務 API 與 runtime protocol 過度耦合。</td>
+          </tr>
+          <tr>
+            <td>Agent Gateway</td>
+            <td>管理 agent session、連線池、WebSocket protocol、runtime routing、事件標準化、工具呼叫轉發。</td>
+            <td>不承擔前端登入流程，也不把 UI 專用格式滲入 runtime protocol。</td>
+          </tr>
+          <tr>
+            <td>自研 OpenClaw / Agent Runtime</td>
+            <td>執行 agent、管理模型呼叫、工具執行、記憶體、MCP client/server 整合與 runtime 狀態。</td>
+            <td>不直接暴露給 browser，也不直接處理多租戶外部 API 安全邊界。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="session">
+      <h2 id="session">Session 與使用者邊界</h2>
+      <p>因為不同 session 可能代表不同使用者，建議將外部使用者身份與內部 agent session 明確分離。</p>
+      <ul>
+        <li><code>userId</code> / <code>tenantId</code> 由 Backend / API Gateway 驗證與授權。</li>
+        <li><code>conversationId</code> 表示前端可見的對話。</li>
+        <li><code>agentSessionId</code> 表示 Agent Gateway 與 Runtime 之間的一次 runtime session。</li>
+        <li><code>memoryScope</code> 應由 Backend 或 Agent Gateway 明確決定，避免不同使用者共用同一段長期記憶。</li>
+      </ul>
+      <div class="note">重點：不要只靠單一 session key 代表所有身份。若同一個 agent 服務不同人，記憶、工具權限與歷史查詢都應該按使用者或租戶隔離。</div>
+    </section>
+
+    <section aria-labelledby="protocol">
+      <h2 id="protocol">事件協議建議</h2>
+      <p>建議 Agent Gateway 定義穩定的事件 envelope，讓外部 API 和內部 runtime 可以各自演進。</p>
+      <ul>
+        <li><code>message.created</code>：使用者或 agent 訊息建立。</li>
+        <li><code>message.delta</code>：串流輸出片段。</li>
+        <li><code>tool.call</code>：工具呼叫開始。</li>
+        <li><code>tool.result</code>：工具結果回傳。</li>
+        <li><code>session.status</code>：session 建立、執行中、等待、完成、失敗。</li>
+        <li><code>run.cancelled</code>：使用者或系統取消任務。</li>
+        <li><code>error</code>：標準化錯誤事件。</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="maintenance">
+      <h2 id="maintenance">維護性評估</h2>
+      <table class="decision-table">
+        <thead>
+          <tr>
+            <th>項目</th>
+            <th>評估</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>開發難度</td>
+            <td>中等。Browser 到 Backend 的 SSE + HTTP 較單純；較需要設計的是 Agent Gateway 的 WebSocket protocol、session lifecycle 與錯誤恢復。</td>
+          </tr>
+          <tr>
+            <td>未來維護</td>
+            <td>容易維護。外部 API、Gateway protocol、Runtime protocol 有清楚邊界後，未來替換 OpenClaw runtime 或新增 agent provider 時不需要重寫前端。</td>
+          </tr>
+          <tr>
+            <td>擴充性</td>
+            <td>良好。Agent Gateway 可以演進成多 runtime routing、queue、load balancing、session resume、runtime health check 的集中層。</td>
+          </tr>
+          <tr>
+            <td>主要風險</td>
+            <td>Session 與 memory scope 若設計不清楚，會造成不同使用者記憶混用；WebSocket reconnect 與任務取消也需要一開始就納入 protocol。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="next-steps">
+      <h2 id="next-steps">建議下一步</h2>
+      <ol>
+        <li>先定義 Agent Gateway 的 WebSocket event envelope。</li>
+        <li>定義 session model：<code>tenantId</code>、<code>userId</code>、<code>conversationId</code>、<code>agentSessionId</code>、<code>memoryScope</code>。</li>
+        <li>建立最小可用流程：HTTP send message、SSE stream response、Gateway WebSocket forward、Runtime echo/stream。</li>
+        <li>再補上取消、重連、錯誤標準化、工具呼叫與 memory access policy。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>
